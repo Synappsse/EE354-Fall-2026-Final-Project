@@ -131,7 +131,6 @@ module dino_game_menu_top(
 
     dino_game_a7_sprites existing_game (
         .ClkPort(ClkPort),
-        .Sw0(1'b0),
         .difficulty_sw(difficulty_sw),
         .btnU(btnU),
         .btnD(btnD),

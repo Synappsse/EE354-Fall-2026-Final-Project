@@ -22,7 +22,6 @@
 
 module dino_game_a7_sprites(
     input  wire       ClkPort,
-    input  wire       Sw0,
     input  wire [2:0] difficulty_sw,
     input  wire       btnU,
     input  wire       btnD,
@@ -36,7 +35,7 @@ module dino_game_a7_sprites(
     output reg  [3:0] vga_b
 );
 
-    wire reset = Sw0 | btnC;
+    wire reset = btnC;
     wire board_clk = ClkPort;
 
     reg [27:0] DIV_CLK = 28'd0;
