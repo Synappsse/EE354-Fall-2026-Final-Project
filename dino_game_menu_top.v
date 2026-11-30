@@ -38,7 +38,11 @@ module dino_game_menu_top(
     output wire       vga_v_sync,
     output wire [3:0] vga_r,
     output wire [3:0] vga_g,
-    output wire [3:0] vga_b
+    output wire [3:0] vga_b,
+
+    output wire An0, An1, An2, An3,
+    output wire An4, An5, An6, An7,
+    output wire Ca, Cb, Cc, Cd, Ce, Cf, Cg, Dp
 );
 
     // -------------------------------------------------------------------------
@@ -128,6 +132,7 @@ module dino_game_menu_top(
     wire [3:0] game_r;
     wire [3:0] game_g;
     wire [3:0] game_b;
+    wire [15:0] game_score;
 
     dino_game_a7_sprites existing_game (
         .ClkPort(ClkPort),
@@ -140,7 +145,8 @@ module dino_game_menu_top(
         .vga_v_sync(game_v_sync),
         .vga_r(game_r),
         .vga_g(game_g),
-        .vga_b(game_b)
+        .vga_b(game_b),
+        .score(game_score)
     );
 
     // -------------------------------------------------------------------------
@@ -154,6 +160,80 @@ module dino_game_menu_top(
     end
 
     wire menu_pixel_clk = MENU_DIV_CLK[1];
+
+    // SSD scanning clock
+    reg [26:0] DIV_CLK = 27'd0;
+
+    always @(posedge ClkPort) begin
+        DIV_CLK <= DIV_CLK + 1'b1;
+    end
+
+    wire [1:0] ssdscan_clk = DIV_CLK[19:18];
+
+    // -------------------------------------------------
+    // Binary score to four decimal digits - want score displayed in decimal for easy readability
+    // -------------------------------------------------
+
+    wire [3:0] SSD0 = game_score % 10;
+    wire [3:0] SSD1 = (game_score / 10) % 10;
+    wire [3:0] SSD2 = (game_score / 100) % 10;
+    wire [3:0] SSD3 = (game_score / 1000) % 10;
+
+    // -------------------------------------------------
+    // Seven-segment digit selection
+    // -------------------------------------------------
+
+    reg [3:0] SSD;
+
+    assign An0 = ~(ssdscan_clk == 2'b00);
+    assign An1 = ~(ssdscan_clk == 2'b01);
+    assign An2 = ~(ssdscan_clk == 2'b10);
+    assign An3 = ~(ssdscan_clk == 2'b11);
+
+    // Disable unused digits
+    assign An4 = 1'b1;
+    assign An5 = 1'b1;
+    assign An6 = 1'b1;
+    assign An7 = 1'b1;
+
+    // Select the decimal digit
+    always @(*) begin
+        case (ssdscan_clk)
+            2'b00: SSD = SSD0;
+            2'b01: SSD = SSD1;
+            2'b10: SSD = SSD2;
+            2'b11: SSD = SSD3;
+            default: SSD = 4'd0;
+        endcase
+    end
+
+    // -------------------------------------------------
+    // Seven-segment decimal decoder
+    // -------------------------------------------------
+
+    reg [6:0] SSD_CATHODES;
+
+    always @(*) begin
+        case (SSD)
+            4'd0: SSD_CATHODES = 7'b0000001;
+            4'd1: SSD_CATHODES = 7'b1001111;
+            4'd2: SSD_CATHODES = 7'b0010010;
+            4'd3: SSD_CATHODES = 7'b0000110;
+            4'd4: SSD_CATHODES = 7'b1001100;
+            4'd5: SSD_CATHODES = 7'b0100100;
+            4'd6: SSD_CATHODES = 7'b0100000;
+            4'd7: SSD_CATHODES = 7'b0001111;
+            4'd8: SSD_CATHODES = 7'b0000000;
+            4'd9: SSD_CATHODES = 7'b0000100;
+            default: SSD_CATHODES = 7'b1111111;
+        endcase
+    end
+
+    // Connect cathodes (active-low)
+    assign {Ca, Cb, Cc, Cd, Ce, Cf, Cg} = SSD_CATHODES;
+
+    // Decimal point OFF
+    assign Dp = 1'b1;
 
     wire       menu_inDisplayArea;
     wire [9:0] menu_x;

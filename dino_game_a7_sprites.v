@@ -32,7 +32,8 @@ module dino_game_a7_sprites(
     output wire       vga_v_sync,
     output reg  [3:0] vga_r,
     output reg  [3:0] vga_g,
-    output reg  [3:0] vga_b
+    output reg  [3:0] vga_b,
+    output reg [15:0] score
 );
 
     wire reset = btnC;
@@ -179,7 +180,6 @@ module dino_game_a7_sprites(
 
     reg [9:0] dino_y = DINO_GROUND_Y;
     reg [5:0] jump_phase = 6'd0;
-    reg [15:0] score = 16'd0;
 
     reg [5:0] map_segment = 6'd0;
     reg [8:0] map_offset = 9'd0;
