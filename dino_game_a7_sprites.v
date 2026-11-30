@@ -22,7 +22,6 @@
 
 module dino_game_a7_sprites(
     input  wire       ClkPort,
-    input  wire       Sw0,
     input  wire [2:0] difficulty_sw,
     input  wire       btnU,
     input  wire       btnD,
@@ -33,10 +32,12 @@ module dino_game_a7_sprites(
     output wire       vga_v_sync,
     output reg  [3:0] vga_r,
     output reg  [3:0] vga_g,
-    output reg  [3:0] vga_b
+    output reg  [3:0] vga_b,
+    output reg [15:0] score,
+    output wire [1:0] difficulty_display
 );
 
-    wire reset = Sw0 | btnC;
+    wire reset = btnC;
     wire board_clk = ClkPort;
 
     reg [27:0] DIV_CLK = 28'd0;
@@ -53,6 +54,7 @@ module dino_game_a7_sprites(
 
     wire jump_DPB;
     wire duck_DPB;
+    wire start_DPB;
 
     wire       inDisplayArea;
     wire [9:0] CounterX;
@@ -88,6 +90,16 @@ module dino_game_a7_sprites(
         .CCEN()
     );
 
+    ee354_debouncer #(.N_dc(28)) start_debouncer (
+        .CLK(board_clk),
+        .RESET(reset),
+        .PB(btnL),
+        .DPB(start_DPB),
+        .SCEN(),
+        .MCEN(),
+        .CCEN()
+    );
+
     wire frame_tick = (CounterX == 10'd799) && (CounterY == 10'd520);
 
     // Partner timing logic: count gameplay frames for score/speed/win timing.
@@ -105,13 +117,13 @@ module dino_game_a7_sprites(
     localparam [9:0] DINO_DUCK_GROUND_Y = GROUND_Y - DINO_DUCK_H;
 
     wire [9:0] current_dino_w =
-        duck_DPB ? DINO_DUCK_W : DINO_W;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_W : DINO_W;
 
     wire [9:0] current_dino_h =
-        duck_DPB ? DINO_DUCK_H : DINO_H;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_H : DINO_H;
 
     wire [9:0] current_dino_ground_y =
-        duck_DPB ? DINO_DUCK_GROUND_Y : DINO_GROUND_Y;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_GROUND_Y : DINO_GROUND_Y;
 
     wire [9:0] current_dino_y =
         current_dino_ground_y - (DINO_GROUND_Y - dino_y);
@@ -149,6 +161,10 @@ module dino_game_a7_sprites(
         difficulty_sw[0] ? DIFF_EASY :
                            DIFF_MEDIUM;
 
+    assign difficulty_display =
+        (game_state == PLAYING) ? difficulty_latched :
+                                difficulty_selected;
+
     function [9:0] difficulty_start_speed;
         input [1:0] d;
         begin
@@ -180,7 +196,6 @@ module dino_game_a7_sprites(
 
     reg [9:0] dino_y = DINO_GROUND_Y;
     reg [5:0] jump_phase = 6'd0;
-    reg [15:0] score = 16'd0;
 
     reg [5:0] map_segment = 6'd0;
     reg [8:0] map_offset = 9'd0;
@@ -191,7 +206,7 @@ module dino_game_a7_sprites(
     reg btnL_prev = 1'b0;
     reg jump_prev = 1'b0;
 
-    wire start_pressed = btnL & ~btnL_prev;
+    wire start_pressed = start_DPB & ~btnL_prev;
     wire jump_pressed  = jump_DPB & ~jump_prev;
 
     // Partner restart detection used by score/timing logic.
@@ -283,7 +298,7 @@ module dino_game_a7_sprites(
         reg [9:0] oy_top;
         reg [9:0] oy_bottom;
         begin
-            if (duck_DPB) begin
+            if (duck_DPB && (jump_phase == 0)) begin
                 dx_left   = DINO_X + 10'd10;
                 dx_right  = DINO_X + 10'd47;
                 dy_top    = dy + 10'd8;
@@ -365,7 +380,7 @@ module dino_game_a7_sprites(
             anim_frame <= 1'b0;
         end
         else if (frame_tick) begin
-            btnL_prev <= btnL;
+            btnL_prev <= start_DPB;
             jump_prev <= jump_DPB;
 
             case (game_state)
@@ -390,7 +405,7 @@ module dino_game_a7_sprites(
                         anim_count <= anim_count + 1'b1;
                     end
 
-                    if ((jump_phase == 0) && jump_pressed) begin
+                    if ((jump_phase == 0) && jump_pressed && !duck_DPB) begin
                         jump_phase <= 6'd1;
                     end
                     else if (jump_phase != 0) begin
@@ -673,7 +688,7 @@ module dino_game_a7_sprites(
         packed_pixel(duck_word, duck_pixel_addr[2:0]);
 
     wire [1:0] dino_index =
-        duck_DPB ? duck_index : run_index;
+        (duck_DPB && (jump_phase == 0)) ? duck_index : run_index;
 
     wire [11:0] dino_pixel = sprite_color(dino_index);
     wire dino_sprite_on = dino_box_on && (dino_index != 2'b00);
