@@ -53,6 +53,7 @@ module dino_game_a7_sprites(
 
     wire jump_DPB;
     wire duck_DPB;
+    wire start_DPB;
 
     wire       inDisplayArea;
     wire [9:0] CounterX;
@@ -83,6 +84,16 @@ module dino_game_a7_sprites(
         .RESET(reset),
         .PB(btnD),
         .DPB(duck_DPB),
+        .SCEN(),
+        .MCEN(),
+        .CCEN()
+    );
+
+    ee354_debouncer #(.N_dc(28)) start_debouncer (
+        .CLK(board_clk),
+        .RESET(reset),
+        .PB(btnL),
+        .DPB(start_DPB),
         .SCEN(),
         .MCEN(),
         .CCEN()
@@ -190,7 +201,7 @@ module dino_game_a7_sprites(
     reg btnL_prev = 1'b0;
     reg jump_prev = 1'b0;
 
-    wire start_pressed = btnL & ~btnL_prev;
+    wire start_pressed = start_DPB & ~btnL_prev;
     wire jump_pressed  = jump_DPB & ~jump_prev;
 
     // Partner restart detection used by score/timing logic.
@@ -364,7 +375,7 @@ module dino_game_a7_sprites(
             anim_frame <= 1'b0;
         end
         else if (frame_tick) begin
-            btnL_prev <= btnL;
+            btnL_prev <= start_DPB;
             jump_prev <= jump_DPB;
 
             case (game_state)
