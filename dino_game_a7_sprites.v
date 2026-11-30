@@ -117,13 +117,13 @@ module dino_game_a7_sprites(
     localparam [9:0] DINO_DUCK_GROUND_Y = GROUND_Y - DINO_DUCK_H;
 
     wire [9:0] current_dino_w =
-        duck_DPB ? DINO_DUCK_W : DINO_W;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_W : DINO_W;
 
     wire [9:0] current_dino_h =
-        duck_DPB ? DINO_DUCK_H : DINO_H;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_H : DINO_H;
 
     wire [9:0] current_dino_ground_y =
-        duck_DPB ? DINO_DUCK_GROUND_Y : DINO_GROUND_Y;
+        (duck_DPB && (jump_phase == 0)) ? DINO_DUCK_GROUND_Y : DINO_GROUND_Y;
 
     wire [9:0] current_dino_y =
         current_dino_ground_y - (DINO_GROUND_Y - dino_y);
@@ -298,7 +298,7 @@ module dino_game_a7_sprites(
         reg [9:0] oy_top;
         reg [9:0] oy_bottom;
         begin
-            if (duck_DPB) begin
+            if (duck_DPB && (jump_phase == 0)) begin
                 dx_left   = DINO_X + 10'd10;
                 dx_right  = DINO_X + 10'd47;
                 dy_top    = dy + 10'd8;
@@ -405,7 +405,7 @@ module dino_game_a7_sprites(
                         anim_count <= anim_count + 1'b1;
                     end
 
-                    if ((jump_phase == 0) && jump_pressed) begin
+                    if ((jump_phase == 0) && jump_pressed && !duck_DPB) begin
                         jump_phase <= 6'd1;
                     end
                     else if (jump_phase != 0) begin
@@ -688,7 +688,7 @@ module dino_game_a7_sprites(
         packed_pixel(duck_word, duck_pixel_addr[2:0]);
 
     wire [1:0] dino_index =
-        duck_DPB ? duck_index : run_index;
+        (duck_DPB && (jump_phase == 0)) ? duck_index : run_index;
 
     wire [11:0] dino_pixel = sprite_color(dino_index);
     wire dino_sprite_on = dino_box_on && (dino_index != 2'b00);
