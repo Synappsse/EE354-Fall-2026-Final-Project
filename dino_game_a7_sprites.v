@@ -33,7 +33,8 @@ module dino_game_a7_sprites(
     output reg  [3:0] vga_r,
     output reg  [3:0] vga_g,
     output reg  [3:0] vga_b,
-    output reg [15:0] score
+    output reg [15:0] score,
+    output wire [1:0] difficulty_display
 );
 
     wire reset = btnC;
@@ -159,6 +160,10 @@ module dino_game_a7_sprites(
         difficulty_sw[1] ? DIFF_MEDIUM :
         difficulty_sw[0] ? DIFF_EASY :
                            DIFF_MEDIUM;
+
+    assign difficulty_display =
+        (game_state == PLAYING) ? difficulty_latched :
+                                difficulty_selected;
 
     function [9:0] difficulty_start_speed;
         input [1:0] d;

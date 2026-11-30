@@ -133,6 +133,7 @@ module dino_game_menu_top(
     wire [3:0] game_g;
     wire [3:0] game_b;
     wire [15:0] game_score;
+    wire [1:0] game_difficulty;
 
     dino_game_a7_sprites existing_game (
         .ClkPort(ClkPort),
@@ -146,7 +147,8 @@ module dino_game_menu_top(
         .vga_r(game_r),
         .vga_g(game_g),
         .vga_b(game_b),
-        .score(game_score)
+        .score(game_score),
+        .difficulty_display(game_difficulty)
     );
 
     // -------------------------------------------------------------------------
@@ -168,11 +170,8 @@ module dino_game_menu_top(
         DIV_CLK <= DIV_CLK + 1'b1;
     end
 
-    wire [1:0] ssdscan_clk = DIV_CLK[19:18];
+    wire [2:0] ssdscan_clk = DIV_CLK[20:18];
 
-    // -------------------------------------------------
-    // Binary score to four decimal digits - want score displayed in decimal for easy readability
-    // -------------------------------------------------
 
     wire [3:0] SSD0 = game_score % 10;
     wire [3:0] SSD1 = (game_score / 10) % 10;
@@ -183,15 +182,25 @@ module dino_game_menu_top(
     // Seven-segment digit selection
     // -------------------------------------------------
 
+    // want in decimal so easier to read
+    wire [3:0] difficulty_digit =
+        (game_difficulty == 2'd0) ? 4'd1 :
+        (game_difficulty == 2'd1) ? 4'd2 :
+        (game_difficulty == 2'd2) ? 4'd3 : 4'd0;
+
     reg [3:0] SSD;
 
-    assign An0 = ~(ssdscan_clk == 2'b00);
-    assign An1 = ~(ssdscan_clk == 2'b01);
-    assign An2 = ~(ssdscan_clk == 2'b10);
-    assign An3 = ~(ssdscan_clk == 2'b11);
+    // Seven-segment anode selection (active-low)
+    assign An0 = ~(ssdscan_clk == 3'b000);
+    assign An1 = ~(ssdscan_clk == 3'b001);
+    assign An2 = ~(ssdscan_clk == 3'b010);
+    assign An3 = ~(ssdscan_clk == 3'b011);
+    assign An4 = ~(ssdscan_clk == 3'b100);
+    assign An5 = 1'b1;
+    assign An6 = 1'b1;
+    assign An7 = 1'b1;
 
     // Disable unused digits
-    assign An4 = 1'b1;
     assign An5 = 1'b1;
     assign An6 = 1'b1;
     assign An7 = 1'b1;
@@ -199,10 +208,11 @@ module dino_game_menu_top(
     // Select the decimal digit
     always @(*) begin
         case (ssdscan_clk)
-            2'b00: SSD = SSD0;
-            2'b01: SSD = SSD1;
-            2'b10: SSD = SSD2;
-            2'b11: SSD = SSD3;
+            3'b000: SSD = SSD0;
+            3'b001: SSD = SSD1;
+            3'b010: SSD = SSD2;
+            3'b011: SSD = SSD3;
+            3'b100: SSD = difficulty_digit;
             default: SSD = 4'd0;
         endcase
     end
