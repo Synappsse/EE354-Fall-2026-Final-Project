@@ -196,9 +196,6 @@ module dino_game_menu_top(
     assign An2 = ~(ssdscan_clk == 3'b010);
     assign An3 = ~(ssdscan_clk == 3'b011);
     assign An4 = ~(ssdscan_clk == 3'b100);
-    assign An5 = 1'b1;
-    assign An6 = 1'b1;
-    assign An7 = 1'b1;
 
     // Disable unused digits
     assign An5 = 1'b1;
