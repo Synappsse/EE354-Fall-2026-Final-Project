@@ -49,12 +49,23 @@ module dino_game_menu_top(
     // Debounce BTNC without changing the existing game's source.
     // -------------------------------------------------------------------------
     wire btnC_DPB;
+    wire btnL_DPB;
 
     ee354_debouncer #(.N_dc(28)) menu_button_debouncer (
         .CLK(ClkPort),
         .RESET(1'b0),
         .PB(btnC),
         .DPB(btnC_DPB),
+        .SCEN(),
+        .MCEN(),
+        .CCEN()
+    );
+
+    ee354_debouncer #(.N_dc(28)) start_button_debouncer (
+        .CLK(ClkPort),
+        .RESET(1'b0),
+        .PB(btnL),
+        .DPB(btnL_DPB),
         .SCEN(),
         .MCEN(),
         .CCEN()
@@ -80,7 +91,7 @@ module dino_game_menu_top(
             case (wrapper_state)
                 WRAP_MENU: begin
                     start_hold_count <= 23'd0;
-                    if (btnC_DPB)
+                    if (btnL_DPB)
                         wrapper_state <= WRAP_STARTING;
                 end
 
